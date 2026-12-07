@@ -1,3 +1,4 @@
+import sys
 from typing import List, TextIO
 from hmda_lar_check.load import InputError, read_text
 from hmda_lar_check.rows import parse_rows
@@ -30,3 +31,7 @@ def main(argv: List[str], stdout: TextIO, stderr: TextIO) -> int:
     output, code = render(paths[0], check_rows(rows), len(rows), strict)
     stdout.write(output)
     return code
+
+
+def main_cli() -> int:
+    return main(sys.argv[1:], sys.stdout, sys.stderr)
