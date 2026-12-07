@@ -6,7 +6,7 @@ from hmda_lar_check.load import InputError, read_text
 from hmda_lar_check.rows import parse_rows, uli_valid, lei_check_ok, real_date
 from hmda_lar_check.check import Finding, check_rows
 from hmda_lar_check.report import render
-from hmda_lar_check.cli import main
+from hmda_lar_check.cli import main, main_cli
 
 LEI = 'SAMPLE0LEI0000TEST02'
 ULI = 'SAMPLE0LEI0000TEST02LOAN000171'
@@ -299,6 +299,18 @@ class Tests(unittest.TestCase):
 
     def test_cli_bad_exit_1(self) -> None:
         self.assertEqual(cli(['samples/bad.txt']), (1, BAD_OUTPUT, ''))
+
+    def test_main_cli_uses_sys_argv(self) -> None:
+        out, err = io.StringIO(), io.StringIO()
+        with patch('sys.argv', ['hmda-lar-check', 'samples/bad.txt']), patch('sys.stdout', out), patch('sys.stderr', err):
+            self.assertEqual(main_cli(), 1)
+        self.assertEqual((out.getvalue(), err.getvalue()), (BAD_OUTPUT, ''))
+
+    def test_main_cli_no_args_exit_2(self) -> None:
+        out, err = io.StringIO(), io.StringIO()
+        with patch('sys.argv', ['hmda-lar-check']), patch('sys.stdout', out), patch('sys.stderr', err):
+            self.assertEqual(main_cli(), 2)
+        self.assertEqual((out.getvalue(), err.getvalue()), ('', 'error: expected one FILE path\n'))
 
 BAD_OUTPUT = 'samples/bad.txt: row 1: S304: entry count is 9 but the file has 14 LAR rows\nsamples/bad.txt: row 3: S306: ULI (field 3) repeats row 2; both have Action Taken 1\nsamples/bad.txt: row 4: S301: LEI (field 2) differs from the transmittal sheet LEI\nsamples/bad.txt: row 4: LEI-CHECKDIGIT: LEI (field 2) fails the ISO 17442 check digit\nsamples/bad.txt: row 5: V600: LEI (field 2) is not 20 alphanumeric characters\nsamples/bad.txt: row 5: S301: LEI (field 2) differs from the transmittal sheet LEI\nsamples/bad.txt: row 6: V608: ULI (field 3) fails the check digit\nsamples/bad.txt: row 7: V609: NULI (field 3) is NA, Exempt or 1111\nsamples/bad.txt: row 8: V608: identifier (field 3) is not 1 to 45 alphanumeric characters\nsamples/bad.txt: row 9: V610: Application Date (field 4) is not a real YYYYMMDD date or NA\nsamples/bad.txt: row 10: V610: Application Date is NA but Action Taken (field 11) is not 6\nsamples/bad.txt: row 11: V610: Action Taken (field 11) is 6 but Application Date is not NA\nsamples/bad.txt: row 12: V619: Action Taken Date is before Application Date\nsamples/bad.txt: row 12: V619: Action Taken Date is not in calendar year 2026\nsamples/bad.txt: row 13: V619: Action Taken Date is before Application Date\nsamples/bad.txt: row 14: V619: Action Taken Date (field 12) is not a real YYYYMMDD date\nsamples/bad.txt: row 15: field-count: expected 110 fields, found 3\nsummary: 16 failures, 1 warnings (15 rows)\n'
 WARN_OUTPUT = 'samples/warn.txt: row 1: LEI-CHECKDIGIT: LEI (field 15) fails the ISO 17442 check digit\nsummary: 0 failures, 1 warnings (2 rows)\n'
